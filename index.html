@@ -1652,7 +1652,7 @@ async function exportExcel_(all){
     await loadXlsx_();
     const rng=(q)=>all?q:q.gte('tanggal',f).lt('tanggal',next);
     const [produk,trx,cat,sal,peng,trf,tt]=await Promise.all([
-      expPaged_(()=>sb.from('produk').select('*').order('id')),
+      expPaged_(()=>sb.from('produk').select('*').order('id_produk')),
       expPaged_(()=>rng(sb.from('transaksi').select('*')).order('invoice')),
       expPaged_(()=>rng(sb.from('catatan').select('*')).order('no')),
       expPaged_(()=>sb.from('saldo').select('*').order('no')),
@@ -1661,11 +1661,11 @@ async function exportExcel_(all){
       expPaged_(()=>rng(sb.from('tukar_tambah').select('*')).order('no'))
     ]);
     let det=[];
-    if(all){det=await expPaged_(()=>sb.from('detail_transaksi').select('*').order('id'))}
+    if(all){det=await expPaged_(()=>sb.from('detail_transaksi').select('*').order('invoice').order('urutan'))}
     else{
       const inv=trx.map(r=>r.invoice);
       for(let i=0;i<inv.length;i+=100){
-        const part=await expPaged_(()=>sb.from('detail_transaksi').select('*').in('invoice',inv.slice(i,i+100)).order('id'));
+        const part=await expPaged_(()=>sb.from('detail_transaksi').select('*').in('invoice',inv.slice(i,i+100)).order('invoice').order('urutan'));
         det=det.concat(part);
       }
     }
