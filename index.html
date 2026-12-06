@@ -1374,7 +1374,7 @@ async function hapusSemuaTrade(){if(!await confirmWarning('PERINGATAN: Semua dat
 async function simpanTrade(e){e.preventDefault();await opLocal_('Menyimpan tukar tambah…','saveTradeIn',[tradeData_(e)],r=>financeApply_(()=>upsertRow_('tukarTambah',r.record)),'Tukar tambah berhasil disimpan','Gagal menyimpan',true)}
 function editTrade(no){const r=(appData.tukarTambah||[]).find(x=>Number(x.no)===Number(no));if(!r){toast('Data tidak ditemukan');return}tradeForm_('Edit Tukar Tambah','updateTrade(event,'+Number(no)+')',r,'Simpan Perubahan')}
 async function updateTrade(e,no){e.preventDefault();await opLocal_('Memperbarui tukar tambah…','updateTradeIn',[no,tradeData_(e)],r=>financeApply_(()=>upsertRow_('tukarTambah',r.record)),'Tukar tambah berhasil diperbarui','Gagal memperbarui',true)}
-async function hapusTrade(no){if(!await confirmWarning('Hapus data tukar tambah nomor '+no+'? Cash akan berubah kembali.'))return;await opLocal_('Menghapus tukar tambah…','deleteTradeIn',[no],()=>financeApply_(()=>removeRow_('tukarTambah',no)),'Tukar tambah berhasil dihapus','Gagal menghapus')}
+async function hapusTrade(no){if(!await confirmWarning('Hapus data tukar tambah nomor '+dispNo_('tukarTambah',no)+'? Cash akan berubah kembali.'))return;await opLocal_('Menghapus tukar tambah…','deleteTradeIn',[no],()=>financeApply_(()=>removeRow_('tukarTambah',no)),'Tukar tambah berhasil dihapus','Gagal menghapus')}
 function tradeSoldUI(no){const r=(appData.tukarTambah||[]).find(x=>Number(x.no)===Number(no));if(!r){toast('Data tidak ditemukan');return}document.getElementById('modal').innerHTML=`<h3>Aki Bekas Terjual</h3><p>${esc(r.keterangan)} · nilai tukar tambah ${rupiah(r.nilai)}</p><form onsubmit="submitTradeSold(event,${Number(no)})"><div class="formgrid"><div class="field full"><label>Tanggal terjual *</label><input name="tanggal" type="date" value="${tradeToday_()}" required></div><div class="field full"><label>Harga jual (Rp) *</label><input name="harga" type="number" min="1" step="1" required></div></div><div class="modalfoot"><button type="button" class="secondary" onclick="closeModal()">Batal</button><button class="primary" type="submit">Simpan, Masuk ke Cash</button></div></form>`;showModal()}
 async function submitTradeSold(e,no){e.preventDefault();const f=new FormData(e.target);await opLocal_('Menyimpan penjualan aki bekas…','markTradeInSold',[no,Number(f.get('harga')),String(f.get('tanggal')||'')],r=>financeApply_(()=>upsertRow_('tukarTambah',r.record)),'Aki bekas terjual, hasil masuk ke Cash','Gagal menyimpan',true)}
 async function batalTradeSold(no){if(!await confirmWarning('Batalkan status terjual? Cash akan berkurang kembali sebesar harga jual.'))return;await opLocal_('Membatalkan status terjual…','cancelTradeInSold',[no],r=>financeApply_(()=>upsertRow_('tukarTambah',r.record)),'Status terjual dibatalkan','Gagal membatalkan')}
@@ -1397,10 +1397,10 @@ function editTransfer(no){const r=(appData.transfer||[]).find(x=>Number(x.no)===
 async function updateTransfer(e,no){e.preventDefault();await opLocal_('Memperbarui transfer…','updateTransfer',[no,transferData_(e)],r=>financeApply_(()=>upsertRow_('transfer',r.record)),'Transfer berhasil diperbarui','Gagal mengubah transfer',true)}
 async function ubahStatusTransfer(no,status){
   const pilihan=String(status)==='True'?'True':'False';
-  if(!await confirmWarning('Ubah status laporan transfer nomor '+no+' menjadi '+pilihan+'?')){render();return;}
-  await opStatus_('Mengubah status…','updateStatusTransfer','transfer',no,pilihan,'Status laporan transfer nomor '+no+' berhasil diubah menjadi '+pilihan);
+  if(!await confirmWarning('Ubah status laporan transfer nomor '+dispNo_('transfer',no)+' menjadi '+pilihan+'?')){render();return;}
+  await opStatus_('Mengubah status…','updateStatusTransfer','transfer',no,pilihan,'Status laporan transfer nomor '+dispNo_('transfer',no)+' berhasil diubah menjadi '+pilihan);
 }
-async function hapusTransfer(no){if(!await confirmWarning('Hapus transfer nomor '+no+'? Jumlah Cash akan bertambah kembali.'))return;await opLocal_('Menghapus transfer…','deleteTransfer',[no],()=>financeApply_(()=>removeRow_('transfer',no)),'Transfer berhasil dihapus','Gagal menghapus transfer')}
+async function hapusTransfer(no){if(!await confirmWarning('Hapus transfer nomor '+dispNo_('transfer',no)+'? Jumlah Cash akan bertambah kembali.'))return;await opLocal_('Menghapus transfer…','deleteTransfer',[no],()=>financeApply_(()=>removeRow_('transfer',no)),'Transfer berhasil dihapus','Gagal menghapus transfer')}
 async function hapusSemuaTransfer(){if(!await confirmWarning('PERINGATAN: Semua data transfer akan dihapus permanen. Jumlah Cash di Dashboard akan berubah. Tindakan ini tidak dapat dibatalkan. Lanjutkan?'))return;await opLocal_('Menghapus semua transfer…','deleteAllTransfer',[],()=>financeApply_(()=>{appData.transfer=[]}),r=>(r&&r.message)||'Semua data transfer dihapus','Gagal menghapus semua transfer')}
 /* ===== Pola umum Catatan, Saldo, Pengeluaran, Transfer, Tukar Tambah =====
    Loading tampil -> server memproses -> begitu server konfirmasi, data lokal langsung diperbarui
@@ -1411,6 +1411,7 @@ function upsertRow_(key,rec){
   const i=a.findIndex(x=>Number(x.no)===Number(rec.no));
   if(i>=0)a[i]=rec;else{a.push(rec);a.sort((x,y)=>Number(x.no)-Number(y.no))}
 }
+function dispNo_(key,no){const a=(appData&&appData[key])||[];const i=a.findIndex(x=>Number(x.no)===Number(no));return i>=0?i+1:no}
 function removeRow_(key,no){const a=appData[key];if(!Array.isArray(a))return;const i=a.findIndex(x=>Number(x.no)===Number(no));if(i>=0)a.splice(i,1)}
 function jakartaToday_(){return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'})}
 function akiGain_(rows){const t=jakartaToday_(),sold=(rows||[]).filter(r=>r.terjual),g=r=>Number(r.hargaJual||0)-Number(r.nilai||0);return {all:sold.reduce((s,r)=>s+g(r),0),today:sold.filter(r=>r.tanggalTerjual===t).reduce((s,r)=>s+g(r),0)}}
@@ -1471,7 +1472,7 @@ function openCatatanModal(){const today=new Date(Date.now()-new Date().getTimezo
 async function simpanCatatan(e){e.preventDefault();const f=new FormData(e.target);const data={tanggal:String(f.get('tanggal')||''),keterangan:String(f.get('keterangan')||'').trim(),jumlah:Number(f.get('jumlah'))};await opLocal_('Menyimpan catatan…','saveCatatan',[data],r=>upsertRow_('catatan',r.record),'Catatan berhasil disimpan','Gagal menyimpan catatan',true)}
 function editCatatan(no){const r=(appData.catatan||[]).find(x=>Number(x.no)===Number(no));if(!r){toast('Catatan tidak ditemukan');return}document.getElementById('modal').innerHTML=`<h3>Edit Catatan</h3><form onsubmit="updateCatatan(event,${Number(no)})"><div class="formgrid"><div class="field full"><label>Tanggal *</label><input name="tanggal" type="date" value="${esc(r.tanggal||'')}" required></div><div class="field full"><label>Keterangan *</label><input name="keterangan" value="${esc(r.keterangan)}" required maxlength="500"></div><div class="field full"><label>Jumlah *</label><input name="jumlah" type="number" min="0" step="1" value="${Number(r.jumlah)||0}" required></div></div><div class="modalfoot"><button type="button" class="secondary" onclick="closeModal()">Batal</button><button class="primary" type="submit">Simpan Perubahan</button></div></form>`;showModal()}
 async function updateCatatan(e,no){e.preventDefault();const f=new FormData(e.target);const data={tanggal:String(f.get('tanggal')||''),keterangan:String(f.get('keterangan')||'').trim(),jumlah:Number(f.get('jumlah'))};await opLocal_('Memperbarui catatan…','updateCatatan',[no,data],r=>upsertRow_('catatan',r.record),'Catatan berhasil diperbarui','Gagal mengubah catatan',true)}
-async function hapusCatatan(no){if(!await confirmWarning('Hapus catatan nomor '+no+'?'))return;await opLocal_('Menghapus catatan…','deleteCatatan',[no],()=>removeRow_('catatan',no),'Catatan dihapus','Gagal menghapus catatan')}
+async function hapusCatatan(no){if(!await confirmWarning('Hapus catatan nomor '+dispNo_('catatan',no)+'?'))return;await opLocal_('Menghapus catatan…','deleteCatatan',[no],()=>removeRow_('catatan',no),'Catatan dihapus','Gagal menghapus catatan')}
 async function hapusSemuaCatatan(){if(!await confirmWarning('PERINGATAN: Semua catatan akan dihapus permanen dan tidak dapat dipulihkan. Apakah Anda yakin ingin melanjutkan?'))return;await opLocal_('Menghapus semua catatan…','deleteAllCatatan',[],()=>{appData.catatan=[]},r=>(r&&r.message)||'Semua catatan dihapus','Gagal menghapus semua catatan')}
 
 
@@ -1486,7 +1487,7 @@ function openSaldoModal(){document.getElementById('modal').innerHTML=`<h3>Tambah
 async function simpanSaldo(e){e.preventDefault();const f=new FormData(e.target);const data={keterangan:String(f.get('keterangan')||'').trim(),jumlah:Number(f.get('jumlah'))};await opLocal_('Menyimpan saldo…','saveSaldo',[data],r=>upsertRow_('saldo',r.record),'Saldo berhasil disimpan','Gagal menyimpan saldo',true)}
 function editSaldo(no){const r=(appData.saldo||[]).find(x=>Number(x.no)===Number(no));if(!r){toast('Data saldo tidak ditemukan');return}document.getElementById('modal').innerHTML=`<h3>Edit Saldo</h3><form onsubmit="updateSaldo(event,${Number(no)})"><div class="formgrid"><div class="field full"><label>Keterangan *</label><input name="keterangan" value="${esc(r.keterangan)}" required maxlength="500"></div><div class="field full"><label>Jumlah Saldo (Rp) *</label><input name="jumlah" type="number" min="0" step="1" required value="${Number(r.jumlah)||0}"></div></div><div class="modalfoot"><button type="button" class="secondary" onclick="closeModal()">Batal</button><button class="primary" type="submit">Simpan Perubahan</button></div></form>`;showModal()}
 async function updateSaldo(e,no){e.preventDefault();const f=new FormData(e.target);const data={keterangan:String(f.get('keterangan')||'').trim(),jumlah:Number(f.get('jumlah'))};await opLocal_('Memperbarui saldo…','updateSaldo',[no,data],r=>upsertRow_('saldo',r.record),'Saldo berhasil diperbarui','Gagal mengubah saldo',true)}
-async function hapusSaldo(no){if(!await confirmWarning('Hapus data saldo nomor '+no+'?'))return;await opLocal_('Menghapus saldo…','deleteSaldo',[no],()=>removeRow_('saldo',no),'Data saldo dihapus','Gagal menghapus saldo')}
+async function hapusSaldo(no){if(!await confirmWarning('Hapus data saldo nomor '+dispNo_('saldo',no)+'?'))return;await opLocal_('Menghapus saldo…','deleteSaldo',[no],()=>removeRow_('saldo',no),'Data saldo dihapus','Gagal menghapus saldo')}
 async function hapusSemuaSaldo(){if(!await confirmWarning('PERINGATAN: Semua data saldo akan dihapus permanen dan tidak dapat dipulihkan. Apakah Anda yakin ingin melanjutkan?'))return;await opLocal_('Menghapus semua saldo…','deleteAllSaldo',[],()=>{appData.saldo=[]},r=>(r&&r.message)||'Semua data saldo dihapus','Gagal menghapus semua saldo')}
 
 
@@ -1518,11 +1519,11 @@ function editPengeluaran(no){const r=(appData.pengeluaran||[]).find(x=>Number(x.
 async function updatePengeluaran(e,no){e.preventDefault();const f=new FormData(e.target);const data={keterangan:String(f.get('keterangan')||'').trim(),jumlah:Number(f.get('jumlah'))};await opLocal_('Memperbarui pengeluaran…','updatePengeluaran',[no,data],r=>financeApply_(()=>upsertRow_('pengeluaran',r.record)),'Pengeluaran berhasil diperbarui','Gagal mengubah pengeluaran',true)}
 async function ubahStatusPengeluaran(no,status){
   const pilihan=String(status)==='True'?'True':'False';
-  if(!await confirmWarning('Ubah status laporan pengeluaran nomor '+no+' menjadi '+pilihan+'?')){render();return;}
-  await opStatus_('Mengubah status…','updateStatusPengeluaran','pengeluaran',no,pilihan,'Status laporan pengeluaran nomor '+no+' berhasil diubah menjadi '+pilihan);
+  if(!await confirmWarning('Ubah status laporan pengeluaran nomor '+dispNo_('pengeluaran',no)+' menjadi '+pilihan+'?')){render();return;}
+  await opStatus_('Mengubah status…','updateStatusPengeluaran','pengeluaran',no,pilihan,'Status laporan pengeluaran nomor '+dispNo_('pengeluaran',no)+' berhasil diubah menjadi '+pilihan);
 }
 async function hapusPengeluaran(no){
-  if(!await confirmWarning('Hapus pengeluaran nomor '+no+'?'))return;
+  if(!await confirmWarning('Hapus pengeluaran nomor '+dispNo_('pengeluaran',no)+'?'))return;
   await opLocal_('Menghapus pengeluaran…','deletePengeluaran',[no],()=>financeApply_(()=>removeRow_('pengeluaran',no)),'Pengeluaran berhasil dihapus','Gagal menghapus pengeluaran');
 }
 
