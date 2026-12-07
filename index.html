@@ -467,7 +467,14 @@ table.t-cepat input:focus{outline:2px solid var(--blue);outline-offset:-2px;back
 table.t-cepat td.num input{text-align:right}
 table.t-cepat input.low{color:#d62828;font-weight:700}
 table.t-cepat tr.chg td{background:#fff8e1}
-table.t-cepat tr.cp-new td{background:#eefaf1}
+table.t-cepat tr.cp-cap td{background:#16a34a;color:#fff;font-size:11px;font-weight:700;letter-spacing:.6px;padding:7px 12px;border:none;white-space:nowrap}
+table.t-cepat tr.cp-new td{background:#e8f7ee;padding:7px 4px;border-right:none;border-top:none}
+table.t-cepat tr.cp-new td:first-child{padding-left:8px}
+table.t-cepat tr.cp-new input{height:36px;background:#fff;border:1px solid #a9dcb9;border-radius:8px;padding:0 10px}
+table.t-cepat tr.cp-new input:focus{border-color:#16a34a;outline:2px solid #16a34a;outline-offset:0}
+table.t-cepat tr.cp-new input::placeholder{color:#7aa98a}
+table.t-cepat.fixcol tr.cp-new td:last-child{padding:7px 10px}
+table.t-cepat tr.cp-sep td{height:10px;padding:0;background:var(--bg);border-top:2px solid #16a34a;border-right:none}
 table.t-cepat tr.cp-saved td{animation:cpflash 1.4s ease-out}
 @keyframes cpflash{from{background:#cdf3d8}to{background:transparent}}
 table.t-cepat .a2{display:none}
@@ -477,6 +484,15 @@ table.t-cepat .a1 button{padding:7px 10px}
 table.t-cepat td.cp-warn{padding:8px 12px;font-size:12px;white-space:normal;background:#fff8e1;border-right:none}
 table.t-cepat td.cp-warn.bad{background:#fff0f0;color:#9b1c1c}
 table.t-cepat td.cp-warn a{color:var(--blue);font-weight:650;text-decoration:underline;cursor:pointer;margin-left:6px}
+/* Kolom TAMBAH BARANG BARU: sederhana */
+table.t-cepat tr.cp-cap td{background:#f3f4f6;color:#475569;font-size:11px;font-weight:600;letter-spacing:.4px;padding:6px 12px;border:none;border-top:1px solid var(--line)}
+table.t-cepat tr.cp-new td{background:#fff;padding:6px 4px;border-right:none;border-top:none}
+table.t-cepat tr.cp-new td:first-child{padding-left:8px}
+table.t-cepat tr.cp-new input{height:34px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:0 10px}
+table.t-cepat tr.cp-new input:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 2px rgba(37,99,235,.15)}
+table.t-cepat tr.cp-new input::placeholder{color:#9aa3af}
+table.t-cepat.fixcol tr.cp-new td:last-child{padding:6px 10px}
+table.t-cepat tr.cp-sep td{height:8px;padding:0;background:var(--bg);border-top:1px solid var(--line);border-right:none}
 .cp-hint{color:var(--muted);font-size:11px;margin:0 0 10px}
 </style>
 </head>
@@ -516,7 +532,7 @@ table.t-cepat td.cp-warn a{color:var(--blue);font-weight:650;text-decoration:und
 <div class="login-screen" id="loginScreen"><div class="login-card"><div class="login-brand"><div class="brand-icon">▣</div><div><strong id="loginStoreName">FD Motor</strong><div style="font-size:11px;color:#718096">Sistem Kasir & Inventory</div></div></div><h2>Login Administrator</h2><p>Masuk untuk melanjutkan ke aplikasi kasir.</p><form id="loginForm" onsubmit="loginApp(event)"><div class="login-field"><label for="loginUsername">Username</label><input id="loginUsername" name="username" autocomplete="username" required value=""></div><div class="login-field"><label for="loginPassword">Password</label><input id="loginPassword" name="password" type="password" autocomplete="current-password" required></div><div class="login-error" id="loginError"></div><button class="primary login-submit" id="loginSubmit" type="submit">Login</button></form></div></div>
 <div class="modalback" id="modalback"><div class="modal" id="modal"></div></div><div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="fd-supabase.js?v=cepat1"></script>
+<script src="fd-supabase.js?v=cepat2"></script>
 <script>
 const rupiah = n => new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n)||0);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1597,11 +1613,11 @@ const cepatFmt=n=>Number(n||0).toLocaleString('id-ID');
 const cepatNum=s=>{const n=parseInt(String(s==null?'':s).replace(/[^\d]/g,''),10);return isNaN(n)?0:n};
 const cepatClean=s=>String(s||'').replace(/\s*\(\s*\)\s*$/,'').trim();
 function cepatList(){const q=cepatTerm.toLowerCase().trim();return searchSort_(products.filter(p=>(p.noSeri+' '+p.namaProduk+' '+p.namaSales).toLowerCase().includes(q)),q)}
-function cepatView(){return `<div class="pagehead"><div><h2>Produk Cepat</h2><p>Ubah harga langsung di tabel, tambah produk lewat baris kosong paling atas</p></div></div><div class="toolbar"><input id="cepatSearch" placeholder="Cari no seri, nama produk, atau sales…" value="${esc(cepatTerm)}" oninput="cepatSearchInput(this.value)" autocomplete="off"><button class="secondary" onclick="refreshData()">⟳ Refresh</button></div><section class="panel" id="cepatTable">${cepatTable()}</section>`}
+function cepatView(){return `<div class="pagehead"><div><h2>Produk Cepat</h2><p>Ubah harga langsung di tabel, tambah produk lewat baris kosong paling atas</p></div></div><div class="toolbar"><input id="cepatSearch" placeholder="Cari no seri, nama produk, atau sales…" value="${esc(cepatTerm)}" oninput="cepatSearchInput(this.value)" autocomplete="off">${cepatUndoHtml()}<button class="secondary" onclick="refreshData()">⟳ Refresh</button></div><section class="panel" id="cepatTable">${cepatTable()}</section>`}
 function cepatInputHtml(f,val,extra){const num=(f==='modal'||f==='hargaUmum'||f==='hargaBengkel'||f==='stok');return `<td class="${num?'num':''}"><input data-f="${f}" ${num?'data-n="1" inputmode="numeric"':''} value="${esc(num?cepatFmt(val):val)}" ${extra||''} autocomplete="off" onfocus="this.select()" oninput="cepatInput(this)" onblur="cepatBlur(this)" onkeydown="cepatKey(event,this)"></td>`}
-function cepatRowHtml(p,flash){const d=cepatDraft[p.idProduk],v=d||p;return `<tr data-id="${esc(p.idProduk)}" class="${d?'chg':''}${flash?' cp-saved':''}">${cepatInputHtml('noSeri',v.noSeri)}${cepatInputHtml('namaProduk',v.namaProduk)}${cepatInputHtml('modal',v.modal)}${cepatInputHtml('hargaUmum',v.hargaUmum)}${cepatInputHtml('hargaBengkel',v.hargaBengkel)}${cepatInputHtml('namaSales',v.namaSales)}<td class="num"><input data-f="stok" data-n="1" inputmode="numeric" class="${Number(v.stok)<=Number(p.stokMinimum)?'low':''}" value="${esc(cepatFmt(v.stok))}" autocomplete="off" onfocus="this.select()" oninput="cepatInput(this)" onblur="cepatBlur(this)" onkeydown="cepatKey(event,this)"></td><td><span class="a1"><button class="secondary" title="Salin ke baris kosong untuk produk dengan merek lain" onclick="cepatCopy(this.closest('tr').dataset.id)">Salin</button> <button class="danger" onclick="removeProduct('${encodeURIComponent(p.idProduk)}')">Hapus</button></span><span class="a2"><button class="primary" onclick="cepatSave(this.closest('tr').dataset.id,this)">Simpan</button><button class="secondary" onclick="cepatCancel(this.closest('tr').dataset.id)">Batal</button></span></td></tr>`}
+function cepatRowHtml(p,flash){const d=cepatDraft[p.idProduk],v=d||p;return `<tr data-id="${esc(p.idProduk)}" class="${d?'chg':''}${flash?' cp-saved':''}">${cepatInputHtml('noSeri',v.noSeri)}${cepatInputHtml('namaProduk',v.namaProduk)}${cepatInputHtml('modal',v.modal)}${cepatInputHtml('hargaUmum',v.hargaUmum)}${cepatInputHtml('hargaBengkel',v.hargaBengkel)}${cepatInputHtml('namaSales',v.namaSales)}<td class="num"><input data-f="stok" data-n="1" inputmode="numeric" class="${Number(v.stok)<=Number(p.stokMinimum)?'low':''}" value="${esc(cepatFmt(v.stok))}" autocomplete="off" onfocus="this.select()" oninput="cepatInput(this)" onblur="cepatBlur(this)" onkeydown="cepatKey(event,this)"></td><td><span class="a1"><button class="secondary" title="Salin ke baris kosong untuk produk dengan merek lain" onclick="cepatCopy(this.closest('tr').dataset.id)">Salin</button> <button class="danger" onclick="cepatRemove(this.closest('tr').dataset.id)">Hapus</button></span><span class="a2"><button class="primary" onclick="cepatSave(this.closest('tr').dataset.id,this)">Simpan</button><button class="secondary" onclick="cepatCancel(this.closest('tr').dataset.id)">Batal</button></span></td></tr>`}
 function cepatTable(){const list=cepatList();const pages=Math.max(1,Math.ceil(list.length/CEPAT_PAGE_SIZE));cepatPage=Math.min(cepatPage,pages-1);const shown=list.slice(cepatPage*CEPAT_PAGE_SIZE,(cepatPage+1)*CEPAT_PAGE_SIZE);
-const newRow=`<tr class="cp-new" id="cpNew"><td><input data-f="noSeri" placeholder="No seri" autocomplete="off" oninput="cepatInput(this)" onpaste="cepatPaste(event,this)" onkeydown="cepatKey(event,this)"></td><td><input data-f="namaProduk" placeholder="Nama produk baru" autocomplete="off" oninput="cepatInput(this)" onpaste="cepatPaste(event,this)" onkeydown="cepatKey(event,this)"></td><td class="num"><input data-f="modal" data-n="1" inputmode="numeric" placeholder="0" autocomplete="off" oninput="cepatInput(this)" onpaste="cepatPaste(event,this)" onblur="cepatBlur(this)" onkeydown="cepatKey(event,this)"></td><td class="num"><input data-f="hargaUmum" data-n="1" inputmode="numeric" placeholder="0" autocomplete="off" oninput="cepatInput(this)" onpaste="cepatPaste(event,this)" onblur="cepatBlur(this)" onkeydown="cepatKey(event,this)"></td><td class="num"><input data-f="hargaBengkel" data-n="1" inputmode="numeric" placeholder="0" autocomplete="off" oninput="cepatInput(this)" onpaste="cepatPaste(event,this)" onblur="cepatBlur(this)" onkeydown="cepatKey(event,this)"></td><td><input data-f="namaSales" placeholder="Sales" autocomplete="off" oninput="cepatInput(this)" onpaste="cepatPaste(event,this)" onkeydown="cepatKey(event,this)"></td><td class="num"><input data-f="stok" data-n="1" inputmode="numeric" placeholder="0" autocomplete="off" oninput="cepatInput(this)" onpaste="cepatPaste(event,this)" onblur="cepatBlur(this)" onkeydown="cepatKey(event,this)"></td><td style="white-space:nowrap"><button class="primary" id="cpAddBtn" onclick="cepatAdd()">Tambah</button> <button class="secondary" id="cpClearBtn" title="Kosongkan baris ini (Esc)" aria-label="Kosongkan baris" onclick="cepatClearNew()" hidden>✕</button></td></tr><tr id="cpWarn" hidden><td colspan="8" class="cp-warn"></td></tr>`;
+const newRow=`<tr class="cp-cap"><td colspan="8">Tambah barang baru</td></tr><tr class="cp-new" id="cpNew"><td><input data-f="noSeri" placeholder="No seri" autocomplete="off" oninput="cepatInput(this)" onpaste="cepatPaste(event,this)" onkeydown="cepatKey(event,this)"></td><td><input data-f="namaProduk" placeholder="Nama produk baru" autocomplete="off" oninput="cepatInput(this)" onpaste="cepatPaste(event,this)" onkeydown="cepatKey(event,this)"></td><td class="num"><input data-f="modal" data-n="1" inputmode="numeric" placeholder="0" autocomplete="off" oninput="cepatInput(this)" onpaste="cepatPaste(event,this)" onblur="cepatBlur(this)" onkeydown="cepatKey(event,this)"></td><td class="num"><input data-f="hargaUmum" data-n="1" inputmode="numeric" placeholder="0" autocomplete="off" oninput="cepatInput(this)" onpaste="cepatPaste(event,this)" onblur="cepatBlur(this)" onkeydown="cepatKey(event,this)"></td><td class="num"><input data-f="hargaBengkel" data-n="1" inputmode="numeric" placeholder="0" autocomplete="off" oninput="cepatInput(this)" onpaste="cepatPaste(event,this)" onblur="cepatBlur(this)" onkeydown="cepatKey(event,this)"></td><td><input data-f="namaSales" placeholder="Sales" autocomplete="off" oninput="cepatInput(this)" onpaste="cepatPaste(event,this)" onkeydown="cepatKey(event,this)"></td><td class="num"><input data-f="stok" data-n="1" inputmode="numeric" placeholder="0" autocomplete="off" oninput="cepatInput(this)" onpaste="cepatPaste(event,this)" onblur="cepatBlur(this)" onkeydown="cepatKey(event,this)"></td><td style="white-space:nowrap"><button class="primary" id="cpAddBtn" onclick="cepatAdd()">Tambah</button> <button class="secondary" id="cpClearBtn" title="Kosongkan baris ini (Esc)" aria-label="Kosongkan baris" onclick="cepatClearNew()" hidden>✕</button></td></tr><tr id="cpWarn" hidden><td colspan="8" class="cp-warn"></td></tr><tr class="cp-sep" id="cpSep"><td colspan="8"></td></tr>`;
 return `<div class="tablewrap"><table class="fixcol t-cepat"><thead><tr><th>NO SERI</th><th>NAMA PRODUK</th><th>MODAL</th><th>HARGA UMUM</th><th>HARGA BENGKEL</th><th>SALES</th><th>STOK</th><th>AKSI</th></tr></thead><tbody>${newRow}${shown.map(p=>cepatRowHtml(p)).join('')||'<tr><td colspan="8" class="empty" style="padding:16px">Produk tidak ditemukan. Isi baris hijau di atas untuk menambahkannya.</td></tr>'}</tbody></table></div><div class="toolbar"><small>Menampilkan ${list.length?cepatPage*CEPAT_PAGE_SIZE+1:0}–${Math.min((cepatPage+1)*CEPAT_PAGE_SIZE,list.length)} dari ${list.length} produk</small><div><button class="secondary" ${cepatPage===0?'disabled':''} onclick="cepatChangePage(-1)">‹ Sebelumnya</button> <button class="secondary" ${cepatPage>=pages-1?'disabled':''} onclick="cepatChangePage(1)">Berikutnya ›</button></div></div>`}
 function cepatNewState(){const tr=document.getElementById('cpNew');const o={};if(tr)tr.querySelectorAll('input').forEach(i=>o[i.dataset.f]=i.value);return o}
 function cepatNewRestore(o){const tr=document.getElementById('cpNew');if(!tr)return;tr.querySelectorAll('input').forEach(i=>{if(o[i.dataset.f]!=null)i.value=o[i.dataset.f]})}
@@ -1636,9 +1652,10 @@ function cepatFindRow(id){return [...document.querySelectorAll('#cepatTable tr[d
 function cepatCancel(id){delete cepatDraft[id];const tr=cepatFindRow(id),p=products.find(x=>String(x.idProduk)===id);if(tr&&p)tr.outerHTML=cepatRowHtml(p)}
 async function cepatSave(id,btn){const tr=cepatFindRow(id),p=products.find(x=>String(x.idProduk)===id);if(!tr||!p)return toast('Produk tidak ditemukan. Muat ulang halaman.');
  const v=cepatRead(tr),nama=cepatClean(v.namaProduk);if(!nama){toast('Nama produk wajib diisi.');tr.querySelector('input[data-f="namaProduk"]').focus();return}
+ const before={noSeri:p.noSeri,namaProduk:p.namaProduk,modal:p.modal,hargaUmum:p.hargaUmum,hargaBengkel:p.hargaBengkel,namaSales:p.namaSales},delta=v.stok-Number(p.stok);
  const b=tr.querySelector('.a2 .primary');if(b){b.disabled=true;b.textContent='Menyimpan…'}
  try{const r=await serverQuiet('saveProductFast',{idProduk:id,noSeri:v.noSeri,namaProduk:nama,modal:v.modal,hargaUmum:v.hargaUmum,hargaBengkel:v.hargaBengkel,namaSales:v.namaSales,stokDelta:v.stok-Number(p.stok)});
-  applyProduct_(r.record);saveCache(appData);delete cepatDraft[id];const now=cepatFindRow(id);if(now)now.outerHTML=cepatRowHtml(r.record,true);
+  applyProduct_(r.record);saveCache(appData);cepatUndoPush({type:'edit',id,before,delta,label:'ubah '+nama});delete cepatDraft[id];const now=cepatFindRow(id);if(now)now.outerHTML=cepatRowHtml(r.record,true);
   toast(r.record.stok!==v.stok?'Disimpan. Stok sekarang '+r.record.stok+' karena ada perubahan dari transaksi.':'Produk disimpan: '+nama)}
  catch(err){const m=(err&&err.message)||'Gagal menyimpan produk';if(/tersimpan/i.test(m)||/tidak ditemukan/i.test(m))refreshData({silent:true});toast(m);if(b){b.disabled=false;b.textContent='Simpan'}}}
 async function cepatAdd(){const tr=document.getElementById('cpNew');if(!tr)return;const v=cepatRead(tr),nama=cepatClean(v.namaProduk);
@@ -1647,9 +1664,9 @@ async function cepatAdd(){const tr=document.getElementById('cpNew');if(!tr)retur
  if(dup.length&&!await confirmWarning('Produk dengan nama "'+nama+'" sudah ada ('+dup.length+'). Tetap tambahkan sebagai produk baru?'))return;
  const b=document.getElementById('cpAddBtn');if(b){b.disabled=true;b.textContent='Menyimpan…'}
  try{const r=await serverQuiet('saveProductFast',{idProduk:'',noSeri:v.noSeri,namaProduk:nama,modal:v.modal,hargaUmum:v.hargaUmum,hargaBengkel:v.hargaBengkel,namaSales:v.namaSales,stok:v.stok});
-  applyProduct_(r.record);saveCache(appData);
+  applyProduct_(r.record);saveCache(appData);cepatUndoPush({type:'add',id:r.record.idProduk,stok:r.record.stok,label:'tambah '+nama});
   tr.querySelectorAll('input').forEach(i=>i.value='');cepatAuto='';cepatNewCheck();
-  const w=document.getElementById('cpWarn');if(w)w.insertAdjacentHTML('afterend',cepatRowHtml(r.record,true));
+  const w=document.getElementById('cpSep')||document.getElementById('cpWarn');if(w)w.insertAdjacentHTML('afterend',cepatRowHtml(r.record,true));
   toast('Produk ditambahkan: '+nama);const f=tr.querySelector('input[data-f="namaProduk"]');if(f)f.focus()}
  catch(err){toast((err&&err.message)||'Gagal menambah produk')}
  finally{const b2=document.getElementById('cpAddBtn');if(b2){b2.disabled=false;b2.textContent='Tambah'}}}
@@ -1792,6 +1809,26 @@ function cepatPaste(e,el){const t=(e.clipboardData||window.clipboardData).getDat
  e.preventDefault();const lines=t.replace(/\r/g,'').split('\n').filter(x=>x.trim()!==''),cols=lines[0].split('\t');
  const start=Math.max(0,CEPAT_FIELDS.indexOf(el.dataset.f)),vals={};cols.forEach((c,k)=>{const f=CEPAT_FIELDS[start+k];if(f)vals[f]=c.trim()});
  cepatNewSet(vals);if(lines.length>1)toast('Hanya baris pertama yang dipakai. Satu baris untuk satu produk.')}
+
+const cepatUndoStack=[];
+function cepatUndoHtml(){const e=cepatUndoStack[cepatUndoStack.length-1],l=e?(e.label.length>30?e.label.slice(0,29)+'…':e.label):'';return `<button class="secondary" id="cepatUndoBtn" onclick="cepatUndo()" title="${esc(e?'Urungkan: '+e.label:'')}" ${e?'':'hidden'}>↶ Urungkan${e?': '+esc(l):''}</button>`}
+function cepatUndoBtn(){const b=document.getElementById('cepatUndoBtn');if(b)b.outerHTML=cepatUndoHtml()}
+function cepatUndoPush(e){cepatUndoStack.push(e);if(cepatUndoStack.length>20)cepatUndoStack.shift();cepatUndoBtn()}
+async function cepatRemove(id){const p=products.find(x=>String(x.idProduk)===id);if(!p)return;const snap=Object.assign({},p);
+ await removeProduct(encodeURIComponent(id));
+ if(!products.some(x=>String(x.idProduk)===id)){delete cepatDraft[id];cepatUndoPush({type:'del',id,snap,label:'hapus '+snap.namaProduk})}}
+let cepatUndoBusy=false;
+async function cepatUndo(){const e=cepatUndoStack[cepatUndoStack.length-1];if(!e||cepatUndoBusy)return;cepatUndoBusy=true;const b=document.getElementById('cepatUndoBtn');if(b)b.disabled=true;
+ try{
+  if(e.type==='edit'){const r=await serverQuiet('saveProductFast',Object.assign({idProduk:e.id,stokDelta:-e.delta},e.before));applyProduct_(r.record)}
+  else if(e.type==='add'){const cur=products.find(x=>String(x.idProduk)===e.id);
+   if(cur){if(Number(cur.stok)!==Number(e.stok)&&!await confirmWarning('Stok "'+cur.namaProduk+'" sudah berubah sejak ditambahkan (sekarang '+cur.stok+'). Tetap hapus produk ini?'))return;
+    await serverQuiet('deleteProduct',e.id);removeProductLocal_(e.id,0)}}
+  else if(e.type==='del'){const r=await serverQuiet('restoreProduct',e.snap);applyProduct_(r.record)}
+  cepatUndoStack.pop();delete cepatDraft[e.id];saveCache(appData);cepatDraw();toast('Dibatalkan: '+e.label)}
+ catch(err){const m=(err&&err.message)||'Gagal membatalkan';if(/tidak ditemukan/i.test(m)){cepatUndoStack.pop();refreshData({silent:true})}toast(m)}
+ finally{cepatUndoBusy=false;cepatUndoBtn()}}
+document.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&String(ev.key).toLowerCase()==='z'&&page==='produkcepat'){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;const m=document.getElementById('modalback');if(m&&m.style.display==='flex')return;ev.preventDefault();cepatUndo()}});
 </script>
 </body>
 </html>
