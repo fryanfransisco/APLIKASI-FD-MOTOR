@@ -184,6 +184,15 @@
     const r = must(await sb.from('produk').insert(row).select().single());
     return { ok: true, message: 'Produk ditambahkan.', record: prodRec(r) };
   }
+  // mengembalikan produk yang baru dihapus (untuk tombol Urungkan di Produk Cepat), dengan id yang sama
+  async function restoreProduct(p) {
+    const row = { id_produk: str(p && p.idProduk).trim(), no_seri: str(p.noSeri).trim() || 'None', nama_produk: str(p.namaProduk).trim(),
+      modal: num(p.modal), harga_jual_umum: num(p.hargaUmum), harga_jual_bengkel: num(p.hargaBengkel), nama_sales: str(p.namaSales).trim(),
+      stok: Math.max(0, num(p.stok)), stok_minimum: Math.max(0, num(p.stokMinimum) || 5), dibuat: str(p.dibuat).trim() || jakarta().date };
+    if (!row.id_produk || !row.nama_produk) throw new Error('Data produk yang dikembalikan tidak lengkap.');
+    const r = must(await sb.from('produk').insert(row).select().single());
+    return { ok: true, message: 'Produk dikembalikan.', record: prodRec(r) };
+  }
   async function deleteProduct(id) {
     id = str(id).trim();
     const r = must(await sb.from('produk').delete().eq('id_produk', id).select('id_produk'));
@@ -427,7 +436,7 @@
       throw new Error((m || 'Kesalahan tidak dikenal') + ' [fd-supabase v3]');
     }
   }
-  window.FDAPI = Object.assign({ getAppData: getAppDataSafe, getTransactionItemsBatch, getTransactionDetails, saveProduct, saveProductFast, deleteProduct, adjustStock },
+  window.FDAPI = Object.assign({ getAppData: getAppDataSafe, getTransactionItemsBatch, getTransactionDetails, saveProduct, saveProductFast, restoreProduct, deleteProduct, adjustStock },
     catatan, saldo, pengeluaran, transfer, tradein, auth, transaksi);
 
   // Sesi login tersimpan: tidak perlu login ulang saat halaman dimuat ulang
