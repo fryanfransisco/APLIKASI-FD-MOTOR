@@ -161,6 +161,29 @@
     const r = must(await sb.from('produk').insert(row).select().single());
     return { ok: true, message: 'Produk ditambahkan.', record: prodRec(r) };
   }
+  // simpan produk untuk menu Produk Cepat: stok tidak ditimpa, hanya diubah lewat selisih (aman terhadap transaksi kasir)
+  async function saveProductFast(p) {
+    const nama = str(p && p.namaProduk).trim();
+    if (!nama) throw new Error('Nama produk wajib diisi.');
+    const base = { no_seri: str(p.noSeri).trim() || 'None', nama_produk: nama, modal: Math.max(0, num(p.modal)),
+      harga_jual_umum: Math.max(0, num(p.hargaUmum)), harga_jual_bengkel: Math.max(0, num(p.hargaBengkel)), nama_sales: str(p.namaSales).trim() };
+    const id = str(p.idProduk).trim();
+    if (id) {
+      let r = must(await sb.from('produk').update(base).eq('id_produk', id).select().maybeSingle());
+      if (!r) throw new Error('Produk yang diedit tidak ditemukan. Muat ulang halaman.');
+      const delta = Math.trunc(num(p.stokDelta));
+      if (delta) {
+        const s = await sb.rpc('ubah_stok', { p_id: id, p_delta: delta });
+        if (s.error) throw new Error('Harga tersimpan, tetapi stok gagal diubah: ' + (/negatif/i.test(s.error.message) ? 'stok tidak boleh negatif.' : s.error.message));
+        r = Object.assign({}, r, { stok: num(s.data) });
+      }
+      return { ok: true, message: 'Produk diperbarui.', record: prodRec(r) };
+    }
+    const row = Object.assign({}, base, { stok: Math.max(0, num(p.stok)), stok_minimum: 5, dibuat: jakarta().date,
+      id_produk: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'p-' + Date.now() + '-' + Math.random().toString(16).slice(2, 10) });
+    const r = must(await sb.from('produk').insert(row).select().single());
+    return { ok: true, message: 'Produk ditambahkan.', record: prodRec(r) };
+  }
   async function deleteProduct(id) {
     id = str(id).trim();
     const r = must(await sb.from('produk').delete().eq('id_produk', id).select('id_produk'));
@@ -404,7 +427,7 @@
       throw new Error((m || 'Kesalahan tidak dikenal') + ' [fd-supabase v3]');
     }
   }
-  window.FDAPI = Object.assign({ getAppData: getAppDataSafe, getTransactionItemsBatch, getTransactionDetails, saveProduct, deleteProduct, adjustStock },
+  window.FDAPI = Object.assign({ getAppData: getAppDataSafe, getTransactionItemsBatch, getTransactionDetails, saveProduct, saveProductFast, deleteProduct, adjustStock },
     catatan, saldo, pengeluaran, transfer, tradein, auth, transaksi);
 
   // Sesi login tersimpan: tidak perlu login ulang saat halaman dimuat ulang
