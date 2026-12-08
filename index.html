@@ -566,6 +566,7 @@ async function pingSupabase_(){
  if(pingBusy||document.hidden||!navigator.onLine||sessionStorage.getItem('fdmotor_authenticated')!=='1')return;
  pingBusy=true;
  try{const c=window.supabaseClient;if(!c)return;
+  if(window.fdEnsureSession)await window.fdEnsureSession();
   // Cek koneksi ringan (HEAD, tanpa mengunduh baris data) -> hampir tidak memakai egress
   const r=await c.from('pengaturan').select('kunci',{head:true,count:'exact'});
   if(r.error)throw r.error;pingOkAt=Date.now();pingFail=false}
@@ -1760,6 +1761,7 @@ async function exportExcel_(all){
   const btns=['expBtnAll','expBtn'].map(i=>document.getElementById(i)).filter(Boolean);btns.forEach(b=>b.disabled=true);
   showLoading('Menyiapkan file Excel…');
   try{
+    if(window.fdEnsureSession)await window.fdEnsureSession();
     await loadXlsx_();
     const rng=(q)=>all?q:q.gte('tanggal',f).lt('tanggal',next);
     const [produk,trx,cat,sal,peng,trf,tt]=await Promise.all([
