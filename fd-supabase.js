@@ -1,4 +1,4 @@
-/* FD MOTOR - lapisan penghubung ke Supabase (pengganti Apps Script). versi v3 */
+/* FD MOTOR - lapisan penghubung ke Supabase (pengganti Apps Script). versi v4 */
 (function () {
   const SUPABASE_URL = 'https://fbmxznnzlanhfdkpuorp.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_VXtfonUusrc7MXVsEsTXlw_FDlqZ5WD';
@@ -424,6 +424,50 @@
     else if (rtChan) { sb.removeChannel(rtChan); rtChan = null; }
   });
 
+  // ---------- GUARD SESI LOGIN ----------
+  // Memastikan sesi masih valid SEBELUM setiap operasi. Jika token kedaluwarsa, diperbarui diam-diam.
+  // Hanya jika pembaruan benar-benar gagal: tampil layar login + pesan jelas (bukan error "permission denied").
+  let refreshing = null;
+  function sessionExpiredError() {
+    try { sessionStorage.removeItem('fdmotor_authenticated'); } catch (e) {}
+    try { if (typeof showLogin === 'function') showLogin(); } catch (e) {}
+    const err = new Error('Sesi login habis. Silakan login ulang. Data di keranjang tidak hilang.');
+    err.code = 'SESSION_EXPIRED';
+    return err;
+  }
+  async function ensureSession() {
+    const g = await sb.auth.getSession(); // supabase-js memperbarui token otomatis bila sudah kedaluwarsa
+    let ses = g && g.data && g.data.session;
+    const exp = ses && ses.expires_at ? ses.expires_at * 1000 : 0;
+    if (!ses || (exp && exp - Date.now() < 30000)) {
+      if (!refreshing) refreshing = sb.auth.refreshSession().finally(() => { refreshing = null; });
+      const r = await refreshing;
+      ses = r && r.data && r.data.session;
+      if (!ses) {
+        const e = r && r.error;
+        if (!navigator.onLine || (e && (e.name === 'AuthRetryableFetchError' || e.status === 0)))
+          throw new Error('Koneksi internet terputus. Coba lagi setelah tersambung.');
+        throw sessionExpiredError();
+      }
+    }
+    return ses;
+  }
+  window.fdEnsureSession = ensureSession;
+
+  // Saat kembali ke aplikasi (tab aktif lagi / internet tersambung lagi): segarkan sesi lebih dulu
+  let lastSoft = 0;
+  async function softRefresh() {
+    try {
+      if (document.hidden || sessionStorage.getItem('fdmotor_authenticated') !== '1') return;
+      if (Date.now() - lastSoft < 5000) return;
+      lastSoft = Date.now();
+      await ensureSession();
+    } catch (e) { /* tidak perlu pesan; operasi berikutnya akan memeriksa lagi */ }
+  }
+  document.addEventListener('visibilitychange', softRefresh);
+  window.addEventListener('focus', softRefresh);
+  window.addEventListener('online', softRefresh);
+
   async function getAppDataSafe() {
     try {
       const ses = (await sb.auth.getSession()).data.session;
@@ -433,11 +477,19 @@
       console.error('getAppData gagal:', e);
       let m = (e && e.message) || (e && e.name) || '';
       if (!m) { try { m = JSON.stringify(e); } catch (x) {} }
-      throw new Error((m || 'Kesalahan tidak dikenal') + ' [fd-supabase v3]');
+      throw new Error((m || 'Kesalahan tidak dikenal') + ' [fd-supabase v4]');
     }
   }
-  window.FDAPI = Object.assign({ getAppData: getAppDataSafe, getTransactionItemsBatch, getTransactionDetails, saveProduct, saveProductFast, restoreProduct, deleteProduct, adjustStock },
+  const api = Object.assign({ getAppData: getAppDataSafe, getTransactionItemsBatch, getTransactionDetails, saveProduct, saveProductFast, restoreProduct, deleteProduct, adjustStock },
     catatan, saldo, pengeluaran, transfer, tradein, auth, transaksi);
+  // Semua fungsi (kecuali login) dicek sesinya dulu sebelum dijalankan
+  const NO_GUARD = new Set(['verifyLogin', 'getLoginMode']);
+  Object.keys(api).forEach(k => {
+    const f = api[k];
+    if (typeof f === 'function' && !NO_GUARD.has(k))
+      api[k] = async function (...a) { await ensureSession(); return f.apply(this, a); };
+  });
+  window.FDAPI = api;
 
   // Sesi login tersimpan: tidak perlu login ulang saat halaman dimuat ulang
   try { if (localStorage.getItem('sb-fbmxznnzlanhfdkpuorp-auth-token')) sessionStorage.setItem('fdmotor_authenticated', '1'); } catch (e) {}
