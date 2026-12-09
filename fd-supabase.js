@@ -78,11 +78,28 @@
   }
   function sortTx(rows) { return rows.slice().sort((a, b) => (str(b.tanggal) + b.invoice).localeCompare(str(a.tanggal) + a.invoice)); }
 
-  async function getAppData() {
+  // Salinan mentah isi database di memori. Perubahan realtime ditempel ke sini (per baris),
+  // lalu tampilan disusun ulang secara lokal -> TIDAK ada unduhan ulang database.
+  let raw = null, lastFull = 0, rtBuffering = false, rtBuf = [];
+  async function fetchRaw() {
     const [prod, tx, det, cat, sal, exp, trf, td, set] = await Promise.all([
       fetchAll('produk', 'id_produk'), fetchAll('transaksi', 'invoice'), fetchAll('detail_transaksi', 'urutan'),
       fetchAll('catatan', 'no'), fetchAll('saldo', 'no'), fetchAll('pengeluaran', 'no'), fetchAll('transfer', 'no'),
       fetchAll('tukar_tambah', 'no'), fetchAll('pengaturan', 'kunci')]);
+    return { prod, tx, det, cat, sal, exp, trf, td, set };
+  }
+  async function getAppData() {
+    rtBuffering = true; rtBuf = [];
+    let r;
+    try { r = await fetchRaw(); } catch (e) { rtBuffering = false; rtBuf = []; throw e; }
+    raw = r; lastFull = Date.now();
+    rtBuffering = false;
+    const pending = rtBuf; rtBuf = [];
+    pending.forEach(ev => { try { patchRaw(ev); } catch (e) {} }); // kejadian yang terjadi saat unduhan berjalan
+    return buildAppData(raw);
+  }
+  function buildAppData(R) {
+    const { prod, tx, det, cat, sal, exp, trf, td, set } = R;
     const products = prod.map(prodRec);
     const { profit, sub } = profitMaps(det);
     const transactions = sortTx(tx).map(r => txRec(r, profit[str(r.invoice).trim()], sub[str(r.invoice).trim()]));
@@ -402,26 +419,80 @@
   const transaksi = { createTransaction, deleteTransaction, editTransactionItem, addTransactionItem, addPayment,
     deleteAllTransactions, deleteAllReceivables };
 
-  // ---------- REALTIME: data berubah di perangkat lain -> tampilan ikut diperbarui ----------
-  let rtChan = null, rtTimer = null;
-  function startRealtime() {
-    return; // HEMAT EGRESS: realtime dimatikan. Hapus baris ini untuk mengaktifkan lagi.
-    if (rtChan) return;
-    rtChan = sb.channel('fd-motor-live').on('postgres_changes', { event: '*', schema: 'public' }, () => {
-      clearTimeout(rtTimer);
-      rtTimer = setTimeout(() => {
-        try {
-          const modalOpen = document.getElementById('modalback') && document.getElementById('modalback').style.display === 'flex';
-          if (typeof refreshData === 'function' && typeof appData !== 'undefined' && appData && !modalOpen
-              && !(typeof userIsTyping === 'function' && userIsTyping()) && !(typeof loadingCount !== 'undefined' && loadingCount > 0))
-            refreshData({ silent: true });
-        } catch (e) {}
-      }, 1500);
-    }).subscribe();
+  // ---------- REALTIME HEMAT EGRESS ----------
+  // Perangkat A mengubah data -> server mengirim HANYA baris yang berubah (ratusan byte) ke perangkat B.
+  // Perangkat B menempel baris itu ke salinan lokal dan menyusun ulang tampilan tanpa mengunduh database lagi.
+  const RT_TABLES = ['produk', 'transaksi', 'detail_transaksi', 'catatan', 'saldo', 'pengeluaran', 'transfer', 'tukar_tambah', 'pengaturan'];
+  const RAWKEY = { produk: 'prod', transaksi: 'tx', detail_transaksi: 'det', catatan: 'cat', saldo: 'sal', pengeluaran: 'exp',
+    transfer: 'trf', tukar_tambah: 'td', pengaturan: 'set' };
+  const PK = { produk: ['id_produk'], transaksi: ['invoice'], catatan: ['no'], saldo: ['no'], pengeluaran: ['no'],
+    transfer: ['no'], tukar_tambah: ['no'], pengaturan: ['kunci'] };
+  const pkOf = (t, row) => PK[t] || ((row && row.id !== undefined) ? ['id'] : ['invoice', 'urutan']);
+  const sameKey = (row, src, keys) => keys.every(k => String(row[k]) === String(src[k]));
+
+  function patchRaw(ev) {
+    const arr = raw && raw[RAWKEY[ev.table]]; if (!arr) return;
+    const t = ev.eventType, nw = ev.new || {}, od = ev.old || {}, odKeys = Object.keys(od);
+    if (t === 'DELETE') {
+      if (!odKeys.length) return;
+      const i = arr.findIndex(r => sameKey(r, od, odKeys)); if (i >= 0) arr.splice(i, 1); return;
+    }
+    let i = -1;
+    if (t === 'UPDATE' && odKeys.length) i = arr.findIndex(r => sameKey(r, od, odKeys));
+    if (i < 0) { const k = pkOf(ev.table, nw); i = arr.findIndex(r => sameKey(r, nw, k)); }
+    if (i >= 0) arr[i] = nw; else arr.push(nw);
   }
+
+  let rtChan = null, rtTimer = null, rtStatus = '', rtWasUp = false, rtBurst = 0, rtBurstT = null, rtNeedFull = false;
+  const idleNow = () => {
+    const modalOpen = document.getElementById('modalback') && document.getElementById('modalback').style.display === 'flex';
+    return !modalOpen && !(typeof userIsTyping === 'function' && userIsTyping()) && !(typeof loadingCount !== 'undefined' && loadingCount > 0);
+  };
+  function fullRefresh() {
+    try { if (typeof refreshData === 'function' && typeof appData !== 'undefined' && appData) refreshData({ silent: true, background: true }); } catch (e) {}
+  }
+  function applyLive() {
+    clearTimeout(rtTimer);
+    rtTimer = setTimeout(function run() {
+      try {
+        if (typeof appData === 'undefined' || !appData || !raw) return;
+        if (rtNeedFull) { rtNeedFull = false; fullRefresh(); return; }
+        if (!idleNow()) { rtTimer = setTimeout(run, 700); return; } // sedang mengetik / popup terbuka -> tunda sebentar
+        const d = buildAppData(raw);
+        if (JSON.stringify(d) === JSON.stringify(appData)) return;   // gema dari perubahan sendiri -> tidak perlu gambar ulang
+        applyData(d); saveCache(appData);
+        syncLastSuccessAt = Date.now(); syncLastError = false;
+        if (typeof updateSyncDisplay === 'function') updateSyncDisplay();
+      } catch (e) { fullRefresh(); }
+    }, 120);
+  }
+  function onRtEvent(ev) {
+    // jaga-jaga: perubahan massal (hapus semua / impor) bisa melebihi batas pesan realtime -> unduh ulang sekali saja
+    rtBurst++; clearTimeout(rtBurstT); rtBurstT = setTimeout(() => { rtBurst = 0; }, 2000);
+    if (rtBurst > 150) rtNeedFull = true;
+    if (rtBuffering) { rtBuf.push(ev); return; }
+    if (!raw) return;
+    patchRaw(ev); applyLive();
+  }
+  function startRealtime(sess) {
+    if (rtChan) return;
+    try { if (sess && sess.access_token) sb.realtime.setAuth(sess.access_token); } catch (e) {}
+    let ch = sb.channel('fd-motor-live');
+    RT_TABLES.forEach(t => { ch = ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, p => onRtEvent({
+      table: t, eventType: p.eventType, new: p.new, old: p.old })); });
+    rtChan = ch.subscribe(status => {
+      rtStatus = status;
+      if (status === 'SUBSCRIBED') {
+        if (rtWasUp) fullRefresh();   // tersambung lagi setelah putus / HP tidur -> sinkron sekali supaya tidak ada yang terlewat
+        rtWasUp = true;
+      }
+    });
+  }
+  // dipakai index.html: lewati sinkron penuh berkala selama realtime sehat dan sinkron penuh terakhir < 3 jam
+  window.fdSkipSync = () => rtStatus === 'SUBSCRIBED' && (Date.now() - lastFull) < 3 * 3600 * 1000;
   sb.auth.onAuthStateChange((ev, sess) => {
-    if (sess) startRealtime();
-    else if (rtChan) { sb.removeChannel(rtChan); rtChan = null; }
+    if (sess) startRealtime(sess);
+    else if (rtChan) { sb.removeChannel(rtChan); rtChan = null; rtStatus = ''; rtWasUp = false; raw = null; }
   });
 
   // ---------- GUARD SESI LOGIN ----------
