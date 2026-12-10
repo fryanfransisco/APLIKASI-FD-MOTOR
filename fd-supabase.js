@@ -98,6 +98,27 @@
     pending.forEach(ev => { try { patchRaw(ev); } catch (e) {} }); // kejadian yang terjadi saat unduhan berjalan
     return buildAppData(raw);
   }
+  // ---------- pengaturan nota (logo, no HP, rekening) disimpan di tabel pengaturan ----------
+  const NOTA_KEYS = { logo: 'Nota Logo', hp: 'Nota HP', bank: 'Nota Bank', rekening: 'Nota Rekening', atasNama: 'Nota Atas Nama' };
+  function notaFrom(set) {
+    const o = {};
+    Object.keys(NOTA_KEYS).forEach(k => { const r = set.find(s => s.kunci === NOTA_KEYS[k]); o[k] = r ? str(r.nilai) : ''; });
+    return o;
+  }
+  async function saveNota(n) {
+    n = n || {};
+    const clean = {};
+    clean.logo = str(n.logo);
+    if (clean.logo && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(clean.logo)) throw new Error('Format logo tidak valid. Unggah ulang gambar logo.');
+    if (clean.logo.length > 200000) throw new Error('Ukuran logo terlalu besar. Pilih gambar yang lebih kecil.');
+    clean.hp = str(n.hp).trim().slice(0, 40);
+    clean.bank = str(n.bank).trim().slice(0, 40);
+    clean.rekening = str(n.rekening).trim().slice(0, 40);
+    clean.atasNama = str(n.atasNama).trim().slice(0, 80);
+    const rows = Object.keys(NOTA_KEYS).map(k => ({ kunci: NOTA_KEYS[k], nilai: clean[k] }));
+    must(await sb.from('pengaturan').upsert(rows, { onConflict: 'kunci' }));
+    return { ok: true, nota: clean };
+  }
   function buildAppData(R) {
     const { prod, tx, det, cat, sal, exp, trf, td, set } = R;
     const products = prod.map(prodRec);
@@ -129,7 +150,7 @@
     const bln = new Date().toLocaleDateString('en-US', { timeZone: 'Asia/Jakarta', month: 'long' });
     const tg = today.split('-');
     return {
-      toko: nm ? nm.nilai : 'FD Motor', tanggal: `${hari}, ${tg[2]} ${bln} ${tg[0]}`,
+      toko: nm ? nm.nilai : 'FD Motor', nota: notaFrom(set), tanggal: `${hari}, ${tg[2]} ${bln} ${tg[0]}`,
       ringkasan: { omzetHariIni: todaySales, omzetTotal, omzetKotorTotal: totalSales, totalPenjualan: totalSales, totalPengeluaran, totalTransfer,
         totalTukarTambah, hasilJualAkiBekas, keuntunganBersihHariIni: netToday, keuntunganBersihTotal: netTotal,
         transaksiHariIni: todayRows.length, lowStock: lowStock.length, totalPiutang: receivable, nilaiInventory: inventoryValue,
@@ -551,7 +572,7 @@
       throw new Error((m || 'Kesalahan tidak dikenal') + ' [fd-supabase v4]');
     }
   }
-  const api = Object.assign({ getAppData: getAppDataSafe, getTransactionItemsBatch, getTransactionDetails, saveProduct, saveProductFast, restoreProduct, deleteProduct, adjustStock },
+  const api = Object.assign({ getAppData: getAppDataSafe, getTransactionItemsBatch, getTransactionDetails, saveProduct, saveProductFast, restoreProduct, deleteProduct, adjustStock, saveNota },
     catatan, saldo, pengeluaran, transfer, tradein, auth, transaksi);
   // Semua fungsi (kecuali login) dicek sesinya dulu sebelum dijalankan
   const NO_GUARD = new Set(['verifyLogin', 'getLoginMode']);
