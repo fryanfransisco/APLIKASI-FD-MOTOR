@@ -554,6 +554,7 @@ table.t-cepat tr.cp-sep td{height:8px;padding:0;background:var(--bg);border-top:
       <button data-page="reports"><span class="ico"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span><span class="label">Laporan</span></button>
       <div class="section">ADMINISTRATOR</div>
       <button data-page="account"><span class="ico"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="label">Akun Login</span></button>
+      <button data-page="notaedit"><span class="ico"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span><span class="label">Edit Nota</span></button>
     </nav>
     <div class="user" id="adminUser"><div class="usertext"><strong>Administrator</strong><br><small id="adminUsername">ADMIN</small></div><div class="user-actions"><button class="logout-btn" onclick="logoutApp()" title="Log out"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Log out</span></button></div></div>
   </aside>
@@ -571,7 +572,7 @@ const rupiah = n => new Intl.NumberFormat('id-ID',{style:'currency',currency:'ID
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let appData=null, products=[], transactions=[], page='dashboard', cart=[], searchTerm='', productPage=0, posPage=0, invPage=0, paidManually=false, txLimit=100, txSort='desc', refreshSeq=0;
 const PRODUCT_PAGE_SIZE=100, POS_PAGE_SIZE=60, INV_PAGE_SIZE=50;
-const titles={dashboard:['Dashboard','Ringkasan aktivitas bisnis hari ini'],pos:['POS Kasir','Buat transaksi penjualan sparepart'],transactions:['Transaksi','Riwayat transaksi penjualan'],catatan:['Catatan','Daftar catatan dan jumlah'],saldo:['Saldo','Kelola saldo dan jumlah secara manual'],pengeluaran:['Pengeluaran','Catat dan kelola pengeluaran operasional'],transfer:['Transfer','Catat dan kelola transfer yang mengurangi cash'],tukartambah:['Tukar Tambah','Catat aki bekas hasil tukar tambah dan penjualannya'],products:['Master Produk','Kelola produk, harga, sales, dan stok'],produkcepat:['Produk Cepat','Edit harga langsung di tabel dan tambah produk lewat baris kosong'],inventory:['Inventory','Pantau jumlah stok dan nilai persediaan'],receivables:['Piutang','Pantau piutang per orang'],reports:['Laporan','Ringkasan penjualan dan persediaan'],account:['Akun Login','Ubah username dan password administrator']};
+const titles={dashboard:['Dashboard','Ringkasan aktivitas bisnis hari ini'],pos:['POS Kasir','Buat transaksi penjualan sparepart'],transactions:['Transaksi','Riwayat transaksi penjualan'],catatan:['Catatan','Daftar catatan dan jumlah'],saldo:['Saldo','Kelola saldo dan jumlah secara manual'],pengeluaran:['Pengeluaran','Catat dan kelola pengeluaran operasional'],transfer:['Transfer','Catat dan kelola transfer yang mengurangi cash'],tukartambah:['Tukar Tambah','Catat aki bekas hasil tukar tambah dan penjualannya'],products:['Master Produk','Kelola produk, harga, sales, dan stok'],produkcepat:['Produk Cepat','Edit harga langsung di tabel dan tambah produk lewat baris kosong'],inventory:['Inventory','Pantau jumlah stok dan nilai persediaan'],receivables:['Piutang','Pantau piutang per orang'],reports:['Laporan','Ringkasan penjualan dan persediaan'],notaedit:['Edit Nota','Atur logo, no HP, dan rekening yang tampil di nota'],account:['Akun Login','Ubah username dan password administrator']};
 function showLogin(){document.body.classList.remove('authenticated');document.getElementById('loginScreen').style.display='flex';document.getElementById('loginPassword').value='';document.getElementById('loginUsername').focus();}
 let autoSyncTimer=null,autoSyncBusy=false;
 function startAutoSync_(){if(autoSyncTimer)return;autoSyncTimer=setInterval(async()=>{if(sessionStorage.getItem('fdmotor_authenticated')!=='1'||document.hidden||!appData||autoSyncBusy||(window.fdSkipSync&&window.fdSkipSync())||loadingCount>0||userIsTyping()||document.getElementById('modalback')?.style.display==='flex')return;autoSyncBusy=true;try{await refreshData({silent:true,background:true})}finally{autoSyncBusy=false}},1800000)}
@@ -580,7 +581,7 @@ function showApp(){document.body.classList.add('authenticated');updateSyncDispla
 async function loginApp(e){e.preventDefault();const btn=document.getElementById('loginSubmit'),err=document.getElementById('loginError');err.style.display='none';btn.disabled=true;btn.textContent='Memeriksa…';try{const f=new FormData(e.target);const result=await server('verifyLogin',String(f.get('username')||''),String(f.get('password')||''));if(!result||result.ok!==true)throw new Error('Username atau password salah.');sessionStorage.setItem('fdmotor_authenticated','1');document.getElementById('adminUsername').textContent=String(f.get('username')||'ADMIN').toUpperCase();showApp();}catch(ex){err.textContent=ex.message||'Login gagal. Coba lagi.';err.style.display='block';}finally{btn.disabled=false;btn.textContent='Login';}}
 function logoutApp(){if(!confirm('Yakin ingin log out dari aplikasi?'))return;try{window.supabaseClient.auth.signOut()}catch(e){}sessionStorage.removeItem('fdmotor_authenticated');clearCache();clearTxPref();appData=null;products=[];transactions=[];cart=[];paidManually=false;showLogin();}
 document.querySelectorAll('.nav button[data-page]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.page==='receivables')recvPerson=null;navigate(b.dataset.page)}));
-const LOADING_TEXT={createTransaction:'Menyimpan transaksi…',addPayment:'Menyimpan pembayaran…',verifyLogin:'Memeriksa login…',setLoginMode:'Menyimpan pengaturan login…',getAppData:'Memuat data…',deleteAllTransactions:'Menghapus transaksi…',deleteTransaction:'Menghapus transaksi…',deleteAllReceivables:'Menghapus piutang…',editTransactionItem:'Memperbarui transaksi…',getTransactionDetails:'Memuat detail transaksi…'};
+const LOADING_TEXT={createTransaction:'Menyimpan transaksi…',addPayment:'Menyimpan pembayaran…',verifyLogin:'Memeriksa login…',setLoginMode:'Menyimpan pengaturan login…',saveNota:'Menyimpan pengaturan nota…',getAppData:'Memuat data…',deleteAllTransactions:'Menghapus transaksi…',deleteTransaction:'Menghapus transaksi…',deleteAllReceivables:'Menghapus piutang…',editTransactionItem:'Memperbarui transaksi…',getTransactionDetails:'Memuat detail transaksi…'};
 let loadingCount=0,loadingTimer=null;
 function showLoading(text){loadingCount++;document.getElementById('loadingText').textContent=text||'Memproses…';if(loadingCount===1){loadingTimer=setTimeout(()=>document.getElementById('loadingOverlay').classList.add('show'),150)}}
 function hideLoading(){loadingCount=Math.max(0,loadingCount-1);if(loadingCount===0){clearTimeout(loadingTimer);document.getElementById('loadingOverlay').classList.remove('show')}}
@@ -682,8 +683,8 @@ function applyCheckoutResult(payload,result){
   saveCache(appData);
 }
 async function refreshData(opts){opts=opts||{};const hadData=!!appData,seq=++refreshSeq;try{if(hadData&&!opts.silent)setSyncBar(true);else if(!hadData)document.body.classList.add('loading');const d=await (hadData?serverQuiet:server)('getAppData');if(seq!==refreshSeq)return;syncLastSuccessAt=Date.now();syncLastError=false;updateSyncDisplay();saveCache(d);if(opts.background&&userIsTyping()){appData=d;products=d.products||[];sortProducts_();transactions=d.transactions||[];appData.transaksiTerbaru=transactions.slice(0,10)}else applyData(d)}catch(e){if(seq!==refreshSeq)return;syncLastError=true;updateSyncDisplay();if(hadData)toast('Gagal memuat data terbaru: '+(e.message||e));else showError(e.message)}finally{if(seq===refreshSeq){setSyncBar(false);document.body.classList.remove('loading')}}}
-function navigate(p){page=p;document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('topTitle').textContent=titles[p][0];document.getElementById('topSubtitle').textContent=titles[p][1];render()}
-async function render(){if(!appData)return;const c=document.getElementById('content');if(page==='dashboard')c.innerHTML=dashboardView();else if(page==='products')c.innerHTML=productsView();else if(page==='produkcepat')c.innerHTML=cepatView();else if(page==='pos')c.innerHTML=posView();else if(page==='transactions')c.innerHTML=transactionsView(transactions);else if(page==='catatan')c.innerHTML=await catatanView();else if(page==='saldo')c.innerHTML=await saldoView();else if(page==='pengeluaran')c.innerHTML=await pengeluaranView();else if(page==='transfer')c.innerHTML=await transferView();else if(page==='tukartambah')c.innerHTML=tukarTambahView();else if(page==='inventory')c.innerHTML=inventoryView();else if(page==='receivables')c.innerHTML=receivablesView();else if(page==='account')c.innerHTML=accountView();else c.innerHTML=reportsView()}
+function navigate(p){if(p!=='notaedit')notaDraft=null;page=p;document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('topTitle').textContent=titles[p][0];document.getElementById('topSubtitle').textContent=titles[p][1];render()}
+async function render(){if(!appData)return;const c=document.getElementById('content');if(page==='dashboard')c.innerHTML=dashboardView();else if(page==='products')c.innerHTML=productsView();else if(page==='produkcepat')c.innerHTML=cepatView();else if(page==='pos')c.innerHTML=posView();else if(page==='transactions')c.innerHTML=transactionsView(transactions);else if(page==='catatan')c.innerHTML=await catatanView();else if(page==='saldo')c.innerHTML=await saldoView();else if(page==='pengeluaran')c.innerHTML=await pengeluaranView();else if(page==='transfer')c.innerHTML=await transferView();else if(page==='tukartambah')c.innerHTML=tukarTambahView();else if(page==='inventory')c.innerHTML=inventoryView();else if(page==='receivables')c.innerHTML=receivablesView();else if(page==='notaedit')c.innerHTML=notaEditView();else if(page==='account')c.innerHTML=accountView();else c.innerHTML=reportsView()}
 function accountView(){return `<div class="pagehead"><div><h2>Pengaturan Akun Login</h2><p>Ganti username dan password administrator untuk login berikutnya.</p></div></div><section class="panel" style="max-width:680px;padding:20px;margin-bottom:16px"><h3 style="margin:0 0 6px;font-size:15px">Sistem Login</h3><p style="font-size:12px;color:#64748b;margin:0 0 12px">Status sekarang: <strong>${loginAktif?'AKTIF':'NONAKTIF (langsung masuk tanpa login)'}</strong>. ${loginAktif?'Matikan jika hanya Anda sendiri yang memakai aplikasi. Butuh password login saat ini.':'Aktifkan kembali jika nanti ada karyawan yang ikut memakai aplikasi.'}</p><button class="primary" type="button" onclick="toggleLoginMode()">${loginAktif?'Matikan Sistem Login':'Aktifkan Sistem Login'}</button></section><section class="panel" style="max-width:680px;padding:20px"><form onsubmit="saveLoginCredentials(event)"><div class="field full" style="margin-bottom:14px"><label>Password Saat Ini</label><input id="currentLoginPassword" type="password" autocomplete="current-password" required></div><div class="field full" style="margin-bottom:14px"><label>Username Baru</label><input id="newLoginUsername" autocomplete="username" minlength="3" maxlength="60" required placeholder="Masukkan username baru"></div><div class="field full" style="margin-bottom:14px"><label>Password Baru (minimal 8 karakter)</label><input id="newLoginPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Masukkan password baru"></div><div class="field full" style="margin-bottom:14px"><label>Konfirmasi Password Baru</label><input id="confirmLoginPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Ulangi password baru"></div><p style="font-size:12px;color:#64748b">Setelah berhasil disimpan, Anda akan diminta login kembali menggunakan username dan password baru. Password disimpan dalam bentuk hash SHA-256 di sheet Pengaturan dan tidak dapat dibaca kembali. Simpan password baru di tempat yang aman.</p><button class="primary" type="submit" id="saveLoginButton">Simpan Perubahan Akun</button></form></section>`}
 async function saveLoginCredentials(e){e.preventDefault();const current=document.getElementById('currentLoginPassword').value;const username=document.getElementById('newLoginUsername').value.trim();const password=document.getElementById('newLoginPassword').value;const confirmPassword=document.getElementById('confirmLoginPassword').value;const btn=document.getElementById('saveLoginButton');if(password!==confirmPassword){toast('Konfirmasi password baru tidak cocok.');return;}if(username.length<3){toast('Username minimal 3 karakter.');return;}if(password.length<8){toast('Password baru minimal 8 karakter.');return;}if(!confirm('Simpan username dan password baru? Anda akan diminta login kembali.'))return;btn.disabled=true;btn.textContent='Menyimpan…';try{const result=await server('changeLoginCredentials',current,username,password);if(!result||result.ok!==true)throw new Error('Perubahan akun tidak berhasil disimpan.');sessionStorage.removeItem('fdmotor_authenticated');clearCache();clearTxPref();appData=null;products=[];transactions=[];cart=[];showLogin();document.getElementById('loginUsername').value=username;toast('Akun berhasil diubah. Silakan login dengan kredensial baru.');}catch(err){toast(err.message||'Gagal mengubah akun.');}finally{btn.disabled=false;btn.textContent='Simpan Perubahan Akun';}}
 function dashboardView(){const r=appData.ringkasan;return `<div class="pagehead"><div><h2>Dashboard Overview</h2><p>Monitoring penjualan, inventory dan piutang</p></div><button class="primary" onclick="navigate('pos')">＋ Transaksi Baru</button></div>
@@ -837,6 +838,7 @@ html,body{margin:0;padding:0;background:#fff}
 body{width:72mm;margin:0 auto;padding:2mm 0 8mm;font-family:Arial,Helvetica,sans-serif;font-weight:400;font-size:13px;line-height:1.35;color:#000}
 .center{text-align:center}.store{font-size:24px;font-weight:700;letter-spacing:1px;line-height:1.15}.addr{font-size:12px;line-height:1.3;margin-top:2px}
 .sub{font-size:12px}
+.logo{display:block;margin:0 auto 3px;max-width:60mm;max-height:28mm;width:auto;height:auto}
 .sep{border-top:1px dashed #000;margin:5px 0}
 .row{display:flex;justify-content:space-between;gap:6px}
 .row span:last-child{text-align:right;white-space:nowrap}
@@ -844,11 +846,10 @@ body{width:72mm;margin:0 auto;padding:2mm 0 8mm;font-family:Arial,Helvetica,sans
 .total{font-size:15px;font-weight:700}
 .meta{font-size:12px}
 .foot{margin-top:8px;font-size:12px}
+.rek{margin-top:6px;border:1px solid #000;padding:4px 6px;font-size:12px}.rek .rn{font-weight:700}
 .tmp{border:1.5px solid #000;text-align:center;font-weight:700;margin:6px 0 2px;padding:3px 0;font-size:13px}.tmp small{display:block;font-weight:400;font-size:11px}
 </style></head><body>
-<div class="center store">${esc(d.toko)}</div>
-<div class="center addr">Jalan Lintas Timur, Simpang Penawar, Tulang Bawang.</div>
-<div class="center sub">Toko Sparepart Mobil</div>
+${notaHeader_(d)}
 ${d.sementara?'<div class="tmp">NOTA SEMENTARA<small>Bukan bukti pembayaran</small></div>':''}
 <div class="sep"></div>
 <div class="meta">${line('No',esc(d.sementara?'SEMENTARA':(d.invoice||'-')))}${line('Tgl',esc(d.tanggal))}${line('Plg',esc(d.pelanggan))}${d.sales?line('Sales',esc(d.sales)):''}</div>
@@ -863,8 +864,91 @@ ${line('Metode',esc(d.metode))}
 ${d.sementara?'':line('Dibayar',receiptMoney_(d.dibayar))}
 ${!d.sementara&&d.kembali>0?line('Kembali',receiptMoney_(d.kembali)):''}
 ${!d.sementara&&d.sisa>0?line('Sisa Piutang',receiptMoney_(d.sisa)):''}
+${notaRek_(d)}
 ${d.sementara?'':'<div class="sep"></div>\n<div class="center foot">Terima kasih atas kunjungan Anda<br>Barang yang sudah dibeli<br>tidak dapat ditukar/dikembalikan</div>'}
 </body></html>`}
+/* ===== EDIT NOTA (logo, no HP, rekening) ===== */
+function notaCfg_(d){return (d&&d.nota)||(typeof appData!=='undefined'&&appData&&appData.nota)||{}}
+function notaHeader_(d){
+  const n=notaCfg_(d);
+  const addr='<div class="center addr">Jalan Lintas Timur, Simpang Penawar, Tulang Bawang.</div>';
+  const hp=(!d.sementara&&n.hp)?'<div class="center addr">Telp/WA: '+esc(n.hp)+'</div>':'';
+  if(!d.sementara&&n.logo)return '<div class="center"><img class="logo" src="'+esc(n.logo)+'" alt=""></div>\n'+addr+'\n'+hp;
+  return '<div class="center store">'+esc(d.toko)+'</div>\n'+addr+'\n<div class="center sub">Toko Sparepart Mobil</div>\n'+hp;
+}
+function notaRek_(d){
+  const n=notaCfg_(d);
+  if(d.sementara||!/transfer/i.test(d.metode||'')||!(n.bank||n.rekening))return '';
+  return '<div class="rek"><div>Transfer ke:</div><div class="rn">'+esc([n.bank,n.rekening].filter(Boolean).join(' '))+'</div>'+(n.atasNama?'<div>a.n. '+esc(n.atasNama)+'</div>':'')+'</div>';
+}
+var notaDraft=null,notaPrevMode='Transfer',notaPrevTimer=null;
+function notaPreviewHTML_(){
+  const items=[{nama:'Aki GS Astra NS60',qty:1,harga:850000},{nama:'Oli Shell HX7 1L',qty:2,harga:65000}];
+  const total=980000,piu=notaPrevMode==='Piutang';
+  const d={nota:notaDraft||(appData&&appData.nota)||{},invoice:'INV-0001',toko:(appData&&appData.toko)||'FD MOTOR',tanggal:new Date().toLocaleString('id-ID',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),pelanggan:piu?'Contoh Pelanggan':'Umum',sales:'',metode:notaPrevMode,subtotal:total,diskon:0,total:total,dibayar:piu?300000:total,kembali:0,sisa:piu?680000:0,items:items};
+  return piu?buildPiutangHTML(d,'copy'):buildReceiptHTML(d);
+}
+function notaFit(f){try{f.style.height=(f.contentDocument.documentElement.scrollHeight+16)+'px'}catch(e){}}
+function notaPrevRefresh(){const f=document.getElementById('notaPrev');if(f)f.srcdoc=notaPreviewHTML_()}
+function notaInput(k,v){if(!notaDraft)return;notaDraft[k]=v;clearTimeout(notaPrevTimer);notaPrevTimer=setTimeout(notaPrevRefresh,120)}
+function notaSetMode(m){notaPrevMode=m;render()}
+function notaLogoClear(){if(!notaDraft)return;notaDraft.logo='';render()}
+function notaLogoPick(inp){
+  const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
+  if(!/^image\//.test(f.type))return toast('File harus berupa gambar (PNG atau JPG).');
+  const rd=new FileReader();
+  rd.onerror=()=>toast('Gagal membaca file gambar.');
+  rd.onload=()=>{
+    const im=new Image();
+    im.onerror=()=>toast('Gambar tidak bisa dibuka. Coba format PNG atau JPG.');
+    im.onload=()=>{
+      let w=im.naturalWidth,h=im.naturalHeight;if(!w||!h)return toast('Gambar tidak valid.');
+      const s=Math.min(1,360/w,200/h);w=Math.max(1,Math.round(w*s));h=Math.max(1,Math.round(h*s));
+      const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.drawImage(im,0,0,w,h);
+      let q=0.9,out=cv.toDataURL('image/jpeg',q);
+      while(out.length>120000&&q>0.4){q-=0.1;out=cv.toDataURL('image/jpeg',q)}
+      if(out.length>120000)return toast('Gambar terlalu rumit. Pakai logo yang lebih sederhana.');
+      if(!notaDraft)return;notaDraft.logo=out;render();
+    };
+    im.src=rd.result;
+  };
+  rd.readAsDataURL(f);
+}
+async function notaSave(){
+  const b=document.getElementById('notaSaveBtn');if(b){b.disabled=true;b.textContent='Menyimpan…'}
+  try{
+    const r=await server('saveNota',notaDraft);
+    if(!r||r.ok!==true)throw new Error('Pengaturan nota gagal disimpan.');
+    appData.nota=r.nota;notaDraft=Object.assign({},r.nota);
+    try{saveCache(appData)}catch(_){}
+    toast('Pengaturan nota tersimpan.');
+  }catch(e){toast(e.message||'Gagal menyimpan pengaturan nota.')}
+  finally{const b2=document.getElementById('notaSaveBtn');if(b2){b2.disabled=false;b2.textContent='Simpan Perubahan'}}
+}
+function notaEditView(){
+  if(!notaDraft)notaDraft=Object.assign({logo:'',hp:'',bank:'',rekening:'',atasNama:''},appData.nota||{});
+  const n=notaDraft;
+  const seg=m=>'<button type="button" class="'+(notaPrevMode===m?'primary':'secondary')+'" onclick="notaSetMode(\''+m+'\')">'+m+'</button>';
+  const fld=(id,k,label,ph)=>'<div class="field full" style="margin-bottom:12px"><label>'+label+'</label><input id="'+id+'" value="'+esc(n[k])+'" maxlength="'+(k==='atasNama'?80:40)+'" placeholder="'+ph+'" oninput="notaInput(\''+k+'\',this.value)"></div>';
+  return '<div class="pagehead"><div><h2>Edit Nota</h2><p>Atur logo, no HP, dan rekening yang tampil di nota. Perubahan langsung terlihat di pratinjau.</p></div></div>'
+  +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start">'
+  +'<section class="panel" style="padding:20px">'
+  +'<div class="field full" style="margin-bottom:14px"><label>Logo</label><div style="display:flex;align-items:center;gap:12px">'
+  +'<div style="width:84px;height:60px;border:1px solid #d7deea;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff">'+(n.logo?'<img src="'+esc(n.logo)+'" alt="Logo" style="max-width:100%;max-height:100%">':'<span style="font-size:11px;color:#718096">Belum ada</span>')+'</div>'
+  +'<div style="display:flex;flex-direction:column;gap:6px"><button type="button" class="secondary" onclick="document.getElementById(\'notaLogoFile\').click()">Ganti Logo</button><button type="button" class="secondary" onclick="notaLogoClear()">Hapus Logo</button></div>'
+  +'<input type="file" id="notaLogoFile" accept="image/*" style="display:none" onchange="notaLogoPick(this)"></div>'
+  +'<p style="font-size:11px;color:#718096;margin:6px 0 0">Logo dikecilkan otomatis agar tajam saat dicetak di kertas 80mm.</p></div>'
+  +fld('notaHp','hp','No HP Toko','0812-3456-7890')
+  +'<h3 style="margin:18px 0 4px;font-size:14px">Rekening</h3><p style="font-size:11px;color:#718096;margin:0 0 10px">Hanya tampil di nota dengan metode pembayaran Transfer.</p>'
+  +fld('notaBank','bank','Nama Bank','BCA')+fld('notaRek','rekening','Nomor Rekening','1234567890')+fld('notaAn','atasNama','Atas Nama','Nama pemilik rekening')
+  +'<button class="primary" type="button" id="notaSaveBtn" onclick="notaSave()">Simpan Perubahan</button>'
+  +'</section>'
+  +'<section class="panel" style="padding:20px"><div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">'+seg('Cash')+seg('Transfer')+seg('Piutang')+'</div>'
+  +'<iframe id="notaPrev" title="Pratinjau nota" onload="notaFit(this)" style="width:100%;height:520px;border:1px solid #dfe4ec;border-radius:8px;background:#fff" srcdoc="'+esc(notaPreviewHTML_())+'"></iframe>'
+  +'<p style="font-size:11px;color:#718096;margin:8px 0 0">Nota Sementara tidak memakai logo dan no HP.</p></section>'
+  +'</div>';
+}
 /* ===== NOTA PIUTANG 80mm (2 lembar: pelanggan + arsip toko) ===== */
 function buildPiutangHTML(d,mode){
   const copy=mode==='copy';
@@ -873,9 +957,7 @@ function buildPiutangHTML(d,mode){
   const blank=a=>`<div class="row"><span>${a}</span><span class="blank"></span></div>`;
   const page=(label,cls,last)=>`<div class="page${last?' last':''}">
 <div class="lbl ${cls}">${label}</div>
-<div class="center store">${esc(d.toko)}</div>
-<div class="center addr">Jalan Lintas Timur, Simpang Penawar, Tulang Bawang.</div>
-<div class="center sub">Toko Sparepart Mobil</div>
+${notaHeader_(d)}
 <div class="sep"></div>
 <div class="title">NOTA PIUTANG</div>
 <div class="meta">${line('No',esc(d.invoice||'-'))}${line('Tgl',esc(d.tanggal))}${line('Plg',esc(d.pelanggan))}${d.sales?line('Sales',esc(d.sales)):''}${blank('No. HP')}</div>
@@ -904,6 +986,7 @@ body{width:72mm;margin:0 auto;font-family:Arial,Helvetica,sans-serif;font-weight
 .page.last{page-break-after:auto;break-after:auto}
 .center{text-align:center}.store{font-size:24px;font-weight:700;letter-spacing:1px;line-height:1.15}.addr{font-size:12px;line-height:1.3;margin-top:2px}
 .sub{font-size:12px}
+.logo{display:block;margin:0 auto 3px;max-width:60mm;max-height:28mm;width:auto;height:auto}
 .lbl{text-align:center;font-size:14px;font-weight:700;letter-spacing:1px;margin-bottom:6px}
 .title{text-align:center;font-size:18px;font-weight:700;letter-spacing:2px;margin:2px 0 5px}
 .cut{margin:10mm 0;border-top:2px dashed #000;height:0}
