@@ -585,6 +585,15 @@ table.t-cepat tr.cp-sep td{height:8px;padding:0;background:var(--bg);border-top:
 .txcard .txc-actions .txc-add,.txcard .txc-actions button[onclick^="paymentUI"]{grid-column:1/-1}
 }
 </style>
+<style id="cart-scroll">
+/* Layar komputer: keranjang menempel di layar dan punya scroll sendiri */
+@media(min-width:951px){
+.poslayout>section:last-child{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain}
+.poslayout>section:last-child .panelhead{position:sticky;top:0;z-index:3;background:#fff}
+.poslayout>section:last-child .cartbody{padding-bottom:20px}
+body:has(#posLayout) .scrollnav{right:auto;left:232px}
+}
+</style>
 </head>
 <body>
 <div id="syncBar"></div>
@@ -2021,6 +2030,52 @@ async function cepatUndo(){const e=cepatUndoStack[cepatUndoStack.length-1];if(!e
  catch(err){const m=(err&&err.message)||'Gagal membatalkan';if(/tidak ditemukan/i.test(m)){cepatUndoStack.pop();refreshData({silent:true})}toast(m)}
  finally{cepatUndoBusy=false;cepatUndoBtn()}}
 document.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&String(ev.key).toLowerCase()==='z'&&page==='produkcepat'){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;const m=document.getElementById('modalback');if(m&&m.style.display==='flex')return;ev.preventDefault();cepatUndo()}});
+</script>
+<script id="cart-fit">
+/* Tinggi keranjang = sisa layar dari posisi keranjang sampai bawah */
+(function(){
+  var antre=false;
+  function pas(){
+    antre=false;
+    var c=document.getElementById('cartSheet');if(!c)return;
+    if(!window.matchMedia('(min-width:951px)').matches){c.style.maxHeight='';return}
+    var h=Math.max(240,window.innerHeight-Math.max(12,c.getBoundingClientRect().top)-12)+'px';
+    if(c.style.maxHeight!==h)c.style.maxHeight=h;
+  }
+  function jadwal(){if(!antre){antre=true;requestAnimationFrame(pas)}}
+  window.addEventListener('scroll',jadwal,{passive:true});
+  window.addEventListener('resize',jadwal);
+  new MutationObserver(jadwal).observe(document.body,{childList:true,subtree:true});
+  jadwal();
+})();
+</script>
+<script id="cart-follow">
+/* Setelah barang dimasukkan, keranjang bergulir ke barang tersebut */
+(function(){
+  function total(){return cart.reduce(function(n,x){return n+x.qty},0)}
+  function tampilkan(i){
+    var c=document.getElementById('cartSheet');if(!c)return;
+    var el=c.querySelectorAll('.ci')[i];if(!el)return;
+    var k=c.getBoundingClientRect(),r=el.getBoundingClientRect();
+    var h=c.querySelector('.panelhead'),atas=k.top+(h?h.offsetHeight:0);
+    var geser=0;
+    if(r.bottom>k.bottom-8)geser=r.bottom-k.bottom+8;
+    if(r.top-geser<atas)geser=r.top-atas;
+    if(geser)c.scrollBy({top:geser,behavior:'smooth'});
+  }
+  ['addToCart','addManualToCart'].forEach(function(nama){
+    var asli=window[nama];
+    window[nama]=function(arg){
+      var sebelum=total();
+      var hasil=asli.apply(this,arguments);
+      if(total()>sebelum){
+        var i=nama==='addToCart'?cart.findIndex(function(x){return x.idProduk===decodeURIComponent(arg)}):cart.length-1;
+        setTimeout(function(){tampilkan(i)},60);
+      }
+      return hasil;
+    };
+  });
+})();
 </script>
 </body>
 </html>
